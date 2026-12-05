@@ -41,8 +41,10 @@ export function ContactForm() {
     }
     updateEmergencyContact(result.data);
     if (supabase && isSupabaseConfigured && user) {
-      const { error } = await supabase.from('profiles').upsert({ user_id: user.id, emergency_contact_name: result.data.name, emergency_contact_phone: result.data.phone, emergency_contact_email: result.data.email || null }, { onConflict: 'user_id' });
-      if (error) { toast.warning('Saved on this device', { description: 'Account sync is temporarily unavailable.' }); return; }
+      try {
+        const { error } = await supabase.from('profiles').upsert({ user_id: user.id, emergency_contact_name: result.data.name, emergency_contact_phone: result.data.phone, emergency_contact_email: result.data.email || null }, { onConflict: 'user_id' });
+        if (error) { toast.warning('Saved on this device', { description: 'Account sync is temporarily unavailable.' }); return; }
+      } catch { toast.warning('Saved on this device', { description: 'Account sync is temporarily unavailable.' }); return; }
     }
     toast.success('Emergency contact saved');
   }

@@ -5,6 +5,7 @@ import { useSettingsStore } from '../lib/settings-store';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export type SosPhase = 'idle' | 'countdown' | 'sending' | 'sent' | 'error';
+let handledFallEvent: string | null = null;
 
 interface SosState {
   phase: SosPhase;
@@ -23,7 +24,6 @@ export function useSos(): SosState {
   const [phase, setPhase] = useState<SosPhase>('idle');
   const [secondsLeft, setSecondsLeft] = useState(30);
   const [error, setError] = useState<string | null>(null);
-  const handledEvent = useRef<string | null>(null);
   const simulated = !isSupabaseConfigured || lastEvent?.simulated === true;
 
   const sendNow = useCallback(async (): Promise<void> => {
@@ -73,8 +73,8 @@ export function useSos(): SosState {
   }, []);
 
   useEffect(() => {
-    if (!lastEvent || lastEvent.type !== 'fall-detected' || handledEvent.current === lastEvent.recordedAt) return;
-    handledEvent.current = lastEvent.recordedAt;
+    if (!lastEvent || lastEvent.type !== 'fall-detected' || handledFallEvent === lastEvent.recordedAt) return;
+    handledFallEvent = lastEvent.recordedAt;
     beginCountdown();
   }, [lastEvent, beginCountdown]);
 
