@@ -4,7 +4,7 @@ import type { VitalMetric } from '../../types/vitals';
 import { ChartContainer } from '../ui/chart';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
-const periods = { '1h': 12, '6h': 72, '24h': 288, '7d': 2016 } as const;
+const periods = { '1m': 12, '5m': 60, '15m': 180, '1h': 720 } as const;
 
 /** Displays a responsive time-series chart with selectable history windows. */
 export function MetricChart({ vital }: { vital: VitalMetric }) {

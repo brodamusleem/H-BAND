@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useVitals } from './useVitals';
 import { useSettingsStore } from '../lib/settings-store';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-export type SosPhase = 'idle' | 'countdown' | 'sending' | 'sent' | 'error';
+export type SosPhase = 'idle' | 'countdown' | 'sending' | 'sent' | 'complete' | 'error';
 let handledFallEvent: string | null = null;
 
 interface SosState {
   phase: SosPhase;
   secondsLeft: number;
-  error: string | null;
   simulated: boolean;
   beginCountdown: () => void;
   cancelCountdown: () => void;
@@ -23,17 +22,15 @@ export function useSos(): SosState {
   const contact = useSettingsStore((state) => state.emergencyContact);
   const [phase, setPhase] = useState<SosPhase>('idle');
   const [secondsLeft, setSecondsLeft] = useState(30);
-  const [error, setError] = useState<string | null>(null);
   const simulated = !isSupabaseConfigured || lastEvent?.simulated === true;
 
   const sendNow = useCallback(async (): Promise<void> => {
     if (!contact.name.trim() || !contact.phone.trim()) {
       setPhase('error');
-      setError('Add an emergency contact in Settings before sending an SOS.');
+      toast.error('SOS could not be sent', { description: 'Add an emergency contact in Settings before sending an SOS.' });
       return;
     }
     setPhase('sending');
-    setError(null);
     let location: { latitude: number; longitude: number } | null = null;
     if ('geolocation' in navigator) {
       try {
@@ -46,22 +43,35 @@ export function useSos(): SosState {
       }
     }
     if (supabase && isSupabaseConfigured && !simulated) {
-      const { error: sendError } = await supabase.functions.invoke('send-sos', { body: { contact, location, source: 'fall-detection' } });
-      if (sendError) {
+      try {
+        const { data, error: sendError } = await supabase.functions.invoke<{ contacts_notified: number }>('send-sos', { body: { contact, location, source: 'fall-detection' } });
+        if (!sendError) {
+          if (!data || data.contacts_notified < 1) {
+            setPhase('error');
+            toast.error('SOS delivery not confirmed', { description: 'The notification provider did not confirm delivery to an emergency contact.' });
+            return;
+          }
+          setPhase('sent');
+          setSecondsLeft(0);
+          return;
+        }
         setPhase('error');
-        setError(sendError.message);
         toast.error('SOS could not be sent', { description: sendError.message });
+        return;
+      } catch (sendError: unknown) {
+        const message = sendError instanceof Error ? sendError.message : 'The SOS service could not be reached.';
+        setPhase('error');
+        toast.error('SOS could not be sent', { description: message });
         return;
       }
     }
-    setPhase('sent');
+    setPhase('complete');
     setSecondsLeft(0);
   }, [contact, simulated]);
 
   /** Starts a fresh thirty-second response window following a detected fall. */
   const beginCountdown = useCallback((): void => {
     setSecondsLeft(30);
-    setError(null);
     setPhase('countdown');
   }, []);
 
@@ -69,7 +79,6 @@ export function useSos(): SosState {
   const cancelCountdown = useCallback((): void => {
     setPhase('idle');
     setSecondsLeft(30);
-    setError(null);
   }, []);
 
   useEffect(() => {
@@ -88,5 +97,5 @@ export function useSos(): SosState {
     if (phase === 'countdown' && secondsLeft === 0) void sendNow();
   }, [phase, secondsLeft, sendNow]);
 
-  return { phase, secondsLeft, error, simulated, beginCountdown, cancelCountdown, sendNow };
+  return { phase, secondsLeft, simulated, beginCountdown, cancelCountdown, sendNow };
 }

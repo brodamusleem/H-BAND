@@ -1,5 +1,4 @@
 import { HeartPulse, LockKeyhole } from 'lucide-react';
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -19,7 +18,6 @@ interface LoginValues { email: string; password: string }
 export function Login() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [error, setError] = useState<string | null>(null);
   const form = useForm<LoginValues>({ defaultValues: { email: '', password: '' } });
 
   /** Validates credentials and reports authentication feedback without exposing server details. */
@@ -33,14 +31,13 @@ export function Login() {
       return;
     }
     const message = await auth.signIn(parsed.data.email, parsed.data.password);
-    if (message) { setError(message); return; }
+    if (message) { toast.error('Sign in failed', { description: message }); return; }
     toast.success('Welcome back');
     navigate('/');
   }
 
   return <AuthLayout><Card className="auth-card"><CardHeader><span className="auth-icon"><HeartPulse size={21} /></span><CardTitle>Welcome back</CardTitle><CardDescription>Sign in to your H-Band account.</CardDescription></CardHeader><CardContent>
     {!auth.configured && <Alert variant="warning" className="auth-config-alert"><LockKeyhole size={16} /><div><AlertTitle>Supabase setup needed</AlertTitle><AlertDescription>Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.local to enable account access.</AlertDescription></div></Alert>}
-    {error && <Alert variant="destructive" className="auth-config-alert"><AlertTitle>Sign in failed</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
     <Form {...form}><form className="auth-form" onSubmit={form.handleSubmit(submit)}>
       <FormField control={form.control} name="email" render={({ field, fieldState }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={fieldState.invalid} {...field} /></FormControl>{fieldState.error && <FormMessage>{fieldState.error.message}</FormMessage>}</FormItem>} />
       <FormField control={form.control} name="password" render={({ field, fieldState }) => <FormItem><FormLabel>Password</FormLabel><FormControl><Input type="password" autoComplete="current-password" placeholder="Your password" aria-invalid={fieldState.invalid} {...field} /></FormControl>{fieldState.error && <FormMessage>{fieldState.error.message}</FormMessage>}</FormItem>} />

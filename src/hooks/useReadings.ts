@@ -10,11 +10,15 @@ interface StoredReading extends VitalReading {
 }
 
 interface ReadingRow {
-  id: string;
-  metric: MetricKey;
+  id: number;
+  type: 'glucose' | 'heart_rate' | 'spo2' | 'temperature';
   value: number;
-  unit: string;
   recorded_at: string;
+}
+
+/** Converts a database vital type to the UI's established metric key. */
+function toMetricKey(type: ReadingRow['type']): MetricKey {
+  return type === 'heart_rate' ? 'heartRate' : type;
 }
 
 /** Loads account history from Supabase or the active device's recent buffer in demo mode. */
@@ -24,16 +28,16 @@ export function useReadings() {
   const queryClient = useQueryClient();
   const latestVitals = useRef(vitals);
   latestVitals.current = vitals;
-  const lastSavedAt = useRef<string | null>(null);
+  const lastSavedMinute = useRef<Record<string, string>>({});
   const fallback = vitals ? [vitals.glucose, vitals.heartRate, vitals.spo2, vitals.temperature].flatMap((metric) => metric.history) : [];
   const history = useQuery({
     queryKey: ['readings', user?.id],
     enabled: Boolean(supabase && isSupabaseConfigured && user),
     queryFn: async (): Promise<StoredReading[]> => {
       if (!supabase || !user) return [];
-      const { data, error } = await supabase.from('readings').select('id, metric, value, unit, recorded_at').eq('user_id', user.id).order('recorded_at', { ascending: false }).limit(500);
+      const { data, error } = await supabase.from('readings').select('id, type, value, recorded_at').eq('user_id', user.id).order('recorded_at', { ascending: false }).limit(500);
       if (error) throw error;
-      return ((data ?? []) as ReadingRow[]).map((row) => ({ id: row.id, metric: row.metric, value: Number(row.value), unit: row.unit, recordedAt: row.recorded_at }));
+      return ((data ?? []) as ReadingRow[]).map((row) => ({ id: String(row.id), metric: toMetricKey(row.type), value: Number(row.value), unit: row.type === 'glucose' ? 'mg/dL' : row.type === 'heart_rate' ? 'bpm' : row.type === 'spo2' ? '%' : '°C', recordedAt: row.recorded_at }));
     },
   });
 
@@ -42,12 +46,18 @@ export function useReadings() {
     const current = latestVitals.current;
     if (!supabase || !user || !current) return;
     const latest = [current.glucose, current.heartRate, current.spo2, current.temperature];
-    const recordedAt = latest.map((metric) => metric.recordedAt).sort().at(-1) ?? '';
-    if (!recordedAt || lastSavedAt.current === recordedAt) return;
-    const rows = latest.map((metric) => ({ user_id: user.id, metric: metric.metric, value: metric.value, unit: metric.unit, recorded_at: metric.recordedAt }));
+    const rows = latest.flatMap((metric) => {
+      const type: ReadingRow['type'] = metric.metric === 'heartRate' ? 'heart_rate' : metric.metric;
+      const time = new Date(metric.recordedAt).getTime();
+      if (!Number.isFinite(time)) return [];
+      const minuteKey = new Date(Math.floor(time / 60_000) * 60_000).toISOString();
+      if (lastSavedMinute.current[type] === minuteKey) return [];
+      return [{ user_id: user.id, type, value: metric.value, source: 'simulator' as const, recorded_at: metric.recordedAt }];
+    });
+    if (rows.length === 0) return;
     const { error } = await supabase.from('readings').insert(rows);
     if (error) throw error;
-    lastSavedAt.current = recordedAt;
+    rows.forEach((row) => { lastSavedMinute.current[row.type] = new Date(Math.floor(new Date(row.recorded_at).getTime() / 60_000) * 60_000).toISOString(); });
     await queryClient.invalidateQueries({ queryKey: ['readings', user.id] });
   }
 

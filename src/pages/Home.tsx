@@ -9,7 +9,6 @@ import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Skeleton } from '../components/ui/skeleton';
-import { SimulatorDrawer } from '../components/layout/SimulatorDrawer';
 import { VitalCard } from '../components/vitals/VitalCard';
 import { getVitalStatus } from '../lib/thresholds';
 
@@ -32,7 +31,7 @@ export function Home() {
   const updatedTime = new Date(Math.max(...metrics.map((vital) => new Date(vital.recordedAt).getTime()))).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return <div className="data-page home-page">
-    <header className="page-heading home-heading"><div><p className="eyebrow">{new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}</p><h1>Good to see you, {displayName}.</h1><p className="page-subtitle">A clear picture of how you’re doing today.</p></div><SimulatorDrawer /></header>
+    <header className="page-heading home-heading"><div><p className="eyebrow">{new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()}</p><h1>Good to see you, {displayName}.</h1><p className="page-subtitle">A clear picture of how you’re doing today.</p></div></header>
     {attentionCount > 0 && <Alert variant="warning" className="summary-alert"><HeartHandshake size={18} /><div><AlertTitle>{attentionCount} reading{attentionCount === 1 ? '' : 's'} to review</AlertTitle><AlertDescription>Take a moment to review the readings outside your preferred ranges.</AlertDescription></div><Link to="/alerts" className="alert-link" aria-label="Review alerts"><ArrowRight size={18} /></Link></Alert>}
     <section aria-labelledby="vitals-title"><div className="section-heading"><div><h2 id="vitals-title">Your vitals</h2><p>Latest readings from your H-Band</p></div><div className="updated-label"><Clock3 size={14} /> Updated {updatedTime}</div></div>
       <div className="vital-grid">{metrics.map((vital) => <VitalCard key={vital.metric} vital={vital} range={ranges[vital.metric]} />)}</div>

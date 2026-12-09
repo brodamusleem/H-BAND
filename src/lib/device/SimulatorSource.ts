@@ -71,7 +71,7 @@ function createInitialSnapshot(): VitalsSnapshot {
   const now = Date.now();
   const makeMetric = (metric: MetricKey, value: number, unit: string, step: number): VitalMetric => {
     const history = Array.from({ length: 12 }, (_, index) => {
-      const timestamp = now - (11 - index) * 5 * 60_000;
+      const timestamp = now - (11 - index) * 5_000;
       const offset = (Math.random() - 0.5) * step * 2;
       return reading(metric, round(value + offset, metric), unit, timestamp);
     });
@@ -94,7 +94,7 @@ function reading(metric: MetricKey, value: number, unit: string, timestamp: numb
   return { metric, value, unit, recordedAt: new Date(timestamp).toISOString() };
 }
 
-/** Applies small metric-specific changes and retains only the latest twelve samples. */
+/** Applies small metric-specific changes and retains one hour of five-second samples. */
 function nextSnapshot(snapshot: VitalsSnapshot): VitalsSnapshot {
   const ranges: Record<MetricKey, { min: number; max: number; step: number }> = {
     glucose: { min: 82, max: 128, step: 5 },
@@ -109,7 +109,7 @@ function nextSnapshot(snapshot: VitalsSnapshot): VitalsSnapshot {
     const range = ranges[metric];
     const value = round(Math.min(range.max, Math.max(range.min, current.value + (Math.random() - 0.5) * range.step)), metric);
     const latest = reading(metric, value, current.unit, Date.now());
-    updated[metric] = { ...current, value, recordedAt: latest.recordedAt, history: [...current.history.slice(-11), latest] };
+    updated[metric] = { ...current, value, recordedAt: latest.recordedAt, history: [...current.history.slice(-719), latest] };
   });
 
   return { ...snapshot, ...updated };

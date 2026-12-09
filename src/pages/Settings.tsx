@@ -1,9 +1,8 @@
 import { Check, LogOut, Moon, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useSettingsStore } from '../lib/settings-store';
 import type { MetricKey } from '../types/vitals';
-import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
+import { Alert, AlertDescription } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { ContactForm } from '../components/sos/ContactForm';
@@ -26,7 +25,6 @@ export function Settings() {
   const emergencyContact = useSettingsStore((state) => state.emergencyContact);
   const darkMode = useSettingsStore((state) => state.darkMode);
   const setDarkMode = useSettingsStore((state) => state.setDarkMode);
-  const [accountError, setAccountError] = useState<string | null>(null);
 
   /** Updates one validated numeric boundary and preserves the other range setting. */
   function changeBoundary(metric: MetricKey, boundary: 'low' | 'high', rawValue: string): void {
@@ -48,7 +46,7 @@ export function Settings() {
   /** Signs out of Supabase and keeps the user on the settings page. */
   async function signOut(): Promise<void> {
     const error = await auth.signOut();
-    if (error) { setAccountError(error); return; }
+    if (error) { toast.error('Sign out failed', { description: error }); return; }
     toast.success('Signed out');
   }
 
@@ -64,7 +62,7 @@ export function Settings() {
     </section>
     <section className="settings-section"><div className="settings-section-heading"><span className="settings-section-icon"><ShieldCheck size={17} /></span><div><h2>Emergency contact</h2><p>Who should receive an SOS if you need help?</p></div></div><Card><CardContent><ContactForm /></CardContent></Card></section>
     <Card className="theme-setting"><CardContent><span className="settings-section-icon"><Moon size={17} /></span><div><strong>Dark appearance</strong><span>Use a darker screen theme.</span></div><Switch checked={darkMode} onCheckedChange={changeTheme} aria-label="Enable dark appearance" /></CardContent></Card>
-    <section className="settings-section account-section"><div className="settings-section-heading"><span className="settings-section-icon"><ShieldCheck size={17} /></span><div><h2>Account</h2><p>{auth.user?.email ?? (auth.configured ? 'No account is signed in.' : 'Supabase is not configured yet.')}</p></div></div>{accountError && <Alert variant="destructive"><AlertTitle>Sign out failed</AlertTitle><AlertDescription>{accountError}</AlertDescription></Alert>}{auth.user && <Button variant="outline" onClick={() => void signOut()}><LogOut size={16} /> Sign out</Button>}{!auth.user && <Button variant="outline" asChild><a href="/login"><Check size={15} /> Sign in or register</a></Button>}</section>
+    <section className="settings-section account-section"><div className="settings-section-heading"><span className="settings-section-icon"><ShieldCheck size={17} /></span><div><h2>Account</h2><p>{auth.user?.email ?? (auth.configured ? 'No account is signed in.' : 'Supabase is not configured yet.')}</p></div></div>{auth.user && <Button variant="outline" onClick={() => void signOut()}><LogOut size={16} /> Sign out</Button>}{!auth.user && <Button variant="outline" asChild><a href="/login"><Check size={15} /> Sign in or register</a></Button>}</section>
     <p className="settings-contact-summary">{emergencyContact.name ? `Emergency contact: ${emergencyContact.name}` : 'No emergency contact saved yet.'}</p>
   </div>;
 }

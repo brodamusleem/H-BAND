@@ -38,7 +38,12 @@ a { color: inherit; text-decoration: none; }
 .brand-icon { height: 34px; width: 34px; display: grid; place-items: center; border-radius: 11px; color: white; background: #0b6f6b; }
 .brand-compact { font-size: 17px; }
 .brand-compact .brand-icon { width: 31px; height: 31px; }
-.topbar-status { margin-left: auto; margin-right: 15px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: #627977; }
+.band-connection { min-width: 0; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.band-connection-status { min-width: 0; display: inline-flex; align-items: center; gap: 6px; color: #a34240; font-size: 12px; white-space: nowrap; }
+.band-connection-active .band-connection-status { color: #23845b; }
+.band-connection .ui-button { min-height: 36px; flex: 0 0 auto; padding: 0 10px; gap: 6px; white-space: nowrap; }
+.band-connection .status-spinning { animation: status-spin 1s linear infinite; }
+@keyframes status-spin { to { transform: rotate(360deg); } }
 .avatar-link { width: 44px; height: 44px; display: inline-flex; border-radius: 50%; outline: none; }
 .avatar-link:focus-visible { box-shadow: 0 0 0 3px rgba(11,111,107,.28); }
 .page-content { width: min(100%, 1100px); margin: 0 auto; padding: 38px 22px 110px; }
@@ -57,8 +62,8 @@ h1 { margin: 0; color: #173b3a; font: 700 clamp(32px,8vw,48px)/1.12 'Geist Sans'
 .section-placeholder { min-height: 290px; padding: 35px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: white; border: 1px solid #e1eaec; border-radius: 20px; }
 .section-placeholder h1 { font-size: 34px; }
 .section-placeholder > p:last-child { color: #657b7b; }
-.mobile-tabs { position: fixed; z-index: 10; inset: auto 0 0; height: 76px; padding: 7px 8px max(7px,env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5,1fr); align-items: center; background: rgba(255,255,255,.96); border-top: 1px solid #e3ebed; }
-.nav-item { min-width: 44px; min-height: 48px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; color: #8a9b9b; border-radius: 13px; font-size: 10px; font-weight: 600; transition: color .16s ease; }
+.mobile-tabs { position: fixed; z-index: 10; inset: auto 0 0; height: calc(76px + env(safe-area-inset-bottom)); padding: 7px 8px max(7px,env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: center; background: rgba(255,255,255,.96); border-top: 1px solid #e3ebed; }
+.nav-item { width: 100%; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; color: #8a9b9b; border-radius: 13px; font-size: 10px; font-weight: 600; transition: color .16s ease; }
 .nav-icon { min-height: 25px; display: grid; place-items: center; }
 .nav-item.is-active { color: #0b6f6b; }
 .nav-emergency { color: white; }
@@ -98,7 +103,7 @@ h1 { margin: 0; color: #173b3a; font: 700 clamp(32px,8vw,48px)/1.12 'Geist Sans'
   .desktop-sidebar .nav-emergency .nav-label { color: inherit; }
   .topbar { height: 76px; padding: 0 38px; background: rgba(243,247,249,.9); border-bottom: 0; }
   .topbar .brand-compact { display: none; }
-  .topbar-status { margin-left: auto; }
+  .band-connection { margin-left: auto; }
   .page-content { padding: 43px 38px 50px; }
   .welcome-card { min-height: 480px; padding: 60px; }
   .mobile-tabs { display: none; }
@@ -123,7 +128,6 @@ h1 { margin: 0; color: #173b3a; font: 700 clamp(32px,8vw,48px)/1.12 'Geist Sans'
 .dark .ui-card, .dark .ui-dialog-content, .dark .ui-sheet-content, .dark .ui-select-content { background: hsl(var(--card)); border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
 .dark .ui-button-outline { background: transparent; }
 .dark .ui-input { color: hsl(var(--foreground)); background: #142226; }
-}
 .ui-button:disabled { opacity: .52; cursor: not-allowed; }
 .ui-button-link { min-height: 44px; padding: 0; color: #0b6f6b; background: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .ui-card-header { padding: 22px 22px 0; display: flex; flex-direction: column; gap: 5px; }
@@ -354,7 +358,15 @@ h1 { margin: 0; color: #173b3a; font: 700 clamp(32px,8vw,48px)/1.12 'Geist Sans'
   .vital-card { min-height: 175px; }
   .page-content { padding-right: 16px; padding-left: 16px; }
   .topbar { padding-right: 16px; padding-left: 16px; }
-  .topbar-status { font-size: 11px; }
+  .topbar { gap: 7px; }
+  .band-connection { gap: 6px; }
+  .band-connection-status { font-size: 11px; }
+  .band-connection-button-label { font-size: 0; }
+  .band-connection .ui-button { width: 38px; min-width: 38px; padding: 0; gap: 0; }
+  .band-connection .ui-button svg { width: 17px; height: 17px; }
+  .mobile-tabs { padding-right: 4px; padding-left: 4px; }
+  .nav-item { font-size: 9px; }
+  .nav-emergency .nav-icon { width: 44px; height: 44px; margin-top: -23px; }
 }
 @media (min-width: 620px) {
   .vital-grid { gap: 16px; }

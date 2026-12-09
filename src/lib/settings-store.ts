@@ -11,7 +11,7 @@ interface SettingsStore extends HealthSettings {
 
 const defaults: HealthSettings = {
   ranges: { glucose: { low: 70, high: 140 }, heartRate: { low: 60, high: 100 }, spo2: { low: 95, high: null }, temperature: { low: 36.1, high: 37.2 } },
-  emergencyContact: { name: '', phone: '', email: '' },
+  emergencyContact: { name: '', phone: '', relationship: '' },
   darkMode: false,
 };
 

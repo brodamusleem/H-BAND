@@ -42,7 +42,11 @@ export function useAuth(): AuthResult {
   async function signUp(email: string, password: string): Promise<string | null> {
     if (!supabase) return 'Add your Supabase URL and anon key to .env.local to enable registration.';
     try {
-      const { error } = await supabase.auth.signUp({ email, password });
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
       return readableAuthError(error);
     } catch (authError: unknown) { return getErrorMessage(authError); }
   }

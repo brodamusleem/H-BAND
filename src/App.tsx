@@ -7,7 +7,7 @@ import { History } from './pages/History';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { MetricDetail } from './pages/MetricDetail';
-import { Onboarding } from './pages/Onboarding';
+import { AuthCallback } from './pages/AuthCallback';
 import { Register } from './pages/Register';
 import { Settings } from './pages/Settings';
 import { Sos } from './pages/Sos';
@@ -21,13 +21,15 @@ export default function App() {
   return <Routes>
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
-    <Route path="/onboarding" element={<Onboarding />} />
-    <Route path="/" element={<AppShell><Home /></AppShell>} />
-    <Route path="/metric/:metric" element={<AppShell><MetricDetail /></AppShell>} />
-    <Route path="/history" element={<AppShell><History /></AppShell>} />
-    <Route path="/sos" element={<AppShell><Sos /></AppShell>} />
-    <Route path="/alerts" element={<AppShell><Alerts /></AppShell>} />
-    <Route path="/settings" element={<AppShell><Settings /></AppShell>} />
+    <Route path="/auth/callback" element={<AuthCallback />} />
+    <Route path="/" element={<AppShell />}>
+      <Route index element={<Home />} />
+      <Route path="metric/:metric" element={<MetricDetail />} />
+      <Route path="history" element={<History />} />
+      <Route path="sos" element={<Sos />} />
+      <Route path="alerts" element={<Alerts />} />
+      <Route path="settings" element={<Settings />} />
+    </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
 }

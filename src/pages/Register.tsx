@@ -1,5 +1,4 @@
 import { HeartPulse } from 'lucide-react';
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -18,7 +17,6 @@ interface RegisterValues { email: string; password: string; confirmPassword: str
 export function Register() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [error, setError] = useState<string | null>(null);
   const form = useForm<RegisterValues>({ defaultValues: { email: '', password: '', confirmPassword: '' } });
 
   /** Validates account details and starts the registration flow. */
@@ -32,14 +30,13 @@ export function Register() {
       return;
     }
     const message = await auth.signUp(parsed.data.email, parsed.data.password);
-    if (message) { setError(message); return; }
-    toast.success('Account created', { description: 'Check your inbox if email confirmation is enabled.' });
-    navigate('/onboarding');
+    if (message) { toast.error('Registration failed', { description: message }); return; }
+    toast.success('Check your email', { description: 'Confirm your email, then sign in to continue.' });
+    navigate('/login');
   }
 
   return <main className="auth-page"><Link to="/" className="auth-brand"><span className="brand-icon"><HeartPulse size={18} /></span>H-Band</Link><Card className="auth-card"><CardHeader><span className="auth-icon"><HeartPulse size={21} /></span><CardTitle>Create your account</CardTitle><CardDescription>Keep your readings together and private.</CardDescription></CardHeader><CardContent>
     {!auth.configured && <Alert variant="warning" className="auth-config-alert"><AlertTitle>Supabase setup needed</AlertTitle><AlertDescription>Add Supabase environment settings to enable registration.</AlertDescription></Alert>}
-    {error && <Alert variant="destructive" className="auth-config-alert"><AlertTitle>Registration failed</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
     <Form {...form}><form className="auth-form" onSubmit={form.handleSubmit(submit)}>
       <FormField control={form.control} name="email" render={({ field, fieldState }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" autoComplete="email" placeholder="you@example.com" aria-invalid={fieldState.invalid} {...field} /></FormControl>{fieldState.error && <FormMessage>{fieldState.error.message}</FormMessage>}</FormItem>} />
       <FormField control={form.control} name="password" render={({ field, fieldState }) => <FormItem><FormLabel>Password</FormLabel><FormControl><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" aria-invalid={fieldState.invalid} {...field} /></FormControl>{fieldState.error && <FormMessage>{fieldState.error.message}</FormMessage>}</FormItem>} />

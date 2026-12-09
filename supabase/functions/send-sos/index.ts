@@ -3,7 +3,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 interface SosRequest {
   contact?: { name?: string; phone?: string; email?: string };
   location?: { latitude: number; longitude: number } | null;
-  source?: string;
+  source?: 'fall' | 'manual' | 'fall-detection';
 }
 
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -29,26 +29,36 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (authError || !user) return jsonResponse({ error: 'Sign in is required to send an SOS.' }, 401);
   const latitude = payload.location?.latitude ?? null;
   const longitude = payload.location?.longitude ?? null;
-  const { error: insertError } = await supabase.from('sos_events').insert({
-    user_id: user.id,
-    contact_name: contactName,
-    contact_phone: contactPhone,
-    contact_email: payload.contact?.email?.trim() || null,
-    latitude,
-    longitude,
-    source: payload.source === 'manual' ? 'manual' : 'fall-detection',
-  });
-  if (insertError) return jsonResponse({ error: 'Unable to record the SOS event.' }, 500);
-  if (!webhookUrl) return jsonResponse({ error: 'SOS recorded, but no notification provider is configured.' }, 503);
+  if (!webhookUrl) {
+    await recordSos(supabase, user.id, payload.source === 'manual' ? 'manual' : 'fall', 'failed', 0, latitude, longitude);
+    return jsonResponse({ error: 'No notification provider is configured.' }, 503);
+  }
 
   const webhookResponse = await fetch(webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contact: { name: contactName, phone: contactPhone, email: payload.contact?.email ?? null }, location: { latitude, longitude }, userId: user.id, occurredAt: new Date().toISOString() }),
   });
-  if (!webhookResponse.ok) return jsonResponse({ error: 'SOS recorded, but the notification provider did not accept it.' }, 502);
-  return jsonResponse({ ok: true }, 200);
+  if (!webhookResponse.ok) {
+    await recordSos(supabase, user.id, payload.source === 'manual' ? 'manual' : 'fall', 'failed', 0, latitude, longitude);
+    return jsonResponse({ error: 'The notification provider did not accept the SOS.' }, 502);
+  }
+  let contactsNotified = 0;
+  try {
+    const result = await webhookResponse.json() as { contacts_notified?: number };
+    contactsNotified = Number.isInteger(result.contacts_notified) && result.contacts_notified! > 0 ? result.contacts_notified! : 0;
+  } catch { contactsNotified = 0; }
+  const outcome = contactsNotified > 0 ? 'sent' : 'failed';
+  const { error: recordError } = await recordSos(supabase, user.id, payload.source === 'manual' ? 'manual' : 'fall', outcome, contactsNotified, latitude, longitude);
+  if (recordError) return jsonResponse({ error: 'Unable to record the SOS result.' }, 500);
+  if (contactsNotified === 0) return jsonResponse({ error: 'The provider did not confirm delivery to a contact.', contacts_notified: 0 }, 502);
+  return jsonResponse({ ok: true, contacts_notified: contactsNotified }, 200);
 });
+
+/** Records the final SOS outcome and the number of contacts confirmed as notified. */
+async function recordSos(client: ReturnType<typeof createClient>, userId: string, trigger: 'fall' | 'manual', outcome: 'sent' | 'failed', contactsNotified: number, lat: number | null, lng: number | null) {
+  return await client.from('sos_events').insert({ user_id: userId, trigger, outcome, contacts_notified: contactsNotified, lat, lng });
+}
 
 /** Builds a JSON response with the edge function's CORS headers. */
 function jsonResponse(body: Record<string, string | boolean>, status: number): Response {

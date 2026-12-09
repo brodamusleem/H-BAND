@@ -10,7 +10,7 @@ export interface MetricRange {
 export interface EmergencyContact {
   name: string;
   phone: string;
-  email: string;
+  relationship: string;
 }
 
 /** Holds the locally persisted preferences used by dashboard and alerts. */
